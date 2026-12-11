@@ -1,0 +1,10 @@
+{% extends layout|default('@CatlynSso/layout/base.html.twig') %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}No access{% endblock %}
+{% block nav %}{% endblock %}
+{% block catlyn_sso_content %}
+<div class="cs-card"><div class="cs-empty">
+    <h1>You don't have access to this page</h1>
+    <p>Ask an administrator to give your role the “Catlyn SSO” permission under Settings › Users &amp; Roles.</p>
+</div></div>
+{% endblock %}

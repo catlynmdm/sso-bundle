@@ -1,0 +1,47 @@
+{% extends '@CatlynSso/settings/wizard/_frame.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block step_body %}
+    {% set rules = provider.get('roles.rules', []) %}
+    {% set ready = provider.readyForTest %}
+    {% set tested = provider.lastTestedAt %}
+    <div class="cs-section-title"><div><h2>Review</h2><p>Test with your own account before you go live.</p></div></div>
+    <ul class="cs-checklist">
+        <li>
+            <span class="cs-checklist__icon cs-checklist__icon--{{ ready ? 'ok' : 'todo' }}">{{ ready ? '✓' : '!' }}</span>
+            <div class="cs-checklist__body"><strong>Connection</strong>
+                <span>{{ provider.getPresetLabel() }} · client ID {{ provider.clientId ?: 'missing' }}{% if provider.entra %} · tenant {{ provider.get('tenant') ?: 'missing' }}{% endif %}</span></div>
+            <a class="cs-btn cs-btn--sm cs-btn--ghost" href="{{ sso_path('catlyn_sso_settings_step', {id: provider.id, step: 2}) }}">Edit</a>
+        </li>
+        <li>
+            {% set roles_ok = rules or provider.get('roles.default_role_id') or provider.get('roles.admin_values') or not provider.get('roles.deny_without_match') %}
+            <span class="cs-checklist__icon cs-checklist__icon--{{ roles_ok ? 'ok' : 'todo' }}">{{ roles_ok ? '✓' : '!' }}</span>
+            <div class="cs-checklist__body"><strong>Roles</strong>
+                <span>{{ rules|length }} {{ rules|length == 1 ? 'mapping' : 'mappings' }}{{ provider.get('roles.default_role_id') ? ', default role set' : '' }}{{ provider.get('provisioning.jit') ? ', new users created on first sign-in' : ', existing users only' }}</span></div>
+            <a class="cs-btn cs-btn--sm cs-btn--ghost" href="{{ sso_path('catlyn_sso_settings_step', {id: provider.id, step: 3}) }}">Edit</a>
+        </li>
+        <li>
+            <span class="cs-checklist__icon cs-checklist__icon--{{ tested ? 'ok' : 'todo' }}">{{ tested ? '✓' : '!' }}</span>
+            <div class="cs-checklist__body"><strong>Test sign-in</strong>
+                <span>{{ tested ? 'Last tested ' ~ tested|date('M j, Y H:i') ~ ' UTC' : 'Not tested yet. The test signs you in at the provider and shows what Catlyn would do, without changing any user.' }}</span></div>
+            {% if ready %}
+                <a class="cs-btn cs-btn--sm" href="{{ path('catlyn_sso_login', {slug: provider.slug, test: 1}) }}" target="_blank" rel="noopener">Test sign-in {{ icon.get('external') }}</a>
+            {% endif %}
+        </li>
+    </ul>
+    {% if provider.enabled %}
+        <div class="cs-alert cs-alert--success" style="margin:20px 0 0">{{ icon.get('check') }}<div><strong>This provider is live.</strong>Changes you save take effect at the next sign-in.</div></div>
+    {% elseif not tested and ready %}
+        <div class="cs-alert cs-alert--info" style="margin:20px 0 0">{{ icon.get('info') }}<div>The test opens in a new tab and changes no users.</div></div>
+    {% endif %}
+{% endblock %}
+{% block step_foot %}
+    <button class="cs-btn cs-btn--ghost" type="submit" name="_go" value="back" formnovalidate>Back</button>
+    {% if provider.enabled %}
+        <a class="cs-btn cs-btn--primary" href="{{ sso_path('catlyn_sso_settings_index') }}">Done</a>
+    {% else %}
+        <div class="cs-actions-row">
+            <a class="cs-btn" href="{{ sso_path('catlyn_sso_settings_index') }}">Save as draft</a>
+            <button class="cs-btn cs-btn--primary" type="submit" formaction="{{ sso_path('catlyn_sso_settings_enable', {id: provider.id}) }}" {{ provider.readyForTest ? '' : 'disabled' }}>Go live</button>
+        </div>
+    {% endif %}
+{% endblock %}

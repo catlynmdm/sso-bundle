@@ -1,0 +1,49 @@
+{#
+    Default page shell for the SSO settings screens.
+    Point catlyn_sso.layout at your own template to place these screens inside the Catlyn frontend;
+    it only needs to load sso.css/sso.js and render the "catlyn_sso_content" block inside an element with class "cs".
+#}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|default('en') }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Single sign-on{% endblock %} · Catlyn</title>
+    <link rel="stylesheet" href="{{ asset('bundles/catlynsso/css/sso.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="cs{{ embed|default(false) ? ' cs--embed' }}">
+{% if not embed|default(false) %}
+    <header class="cs-topbar">
+        <span class="cs-brand" role="img" aria-label="Catlyn">{{ icon.get('logo') }}</span>
+        <nav class="cs-crumbs" aria-label="Breadcrumb"><ol><li>Administration</li><li aria-current="page">Single sign-on</li></ol></nav>
+        {% if current_user|default(null) %}<span class="cs-topbar__user">{{ current_user.displayName() }}</span>{% endif %}
+    </header>
+{% endif %}
+<main class="cs-page" id="main">
+    {% block nav %}
+        {% if section|default('') in ['providers', 'logs', 'preferences'] %}
+            <div class="cs-pagehead"><div><h1>Single sign-on</h1><p>Sign in to Catlyn with Microsoft Entra ID or any OpenID Connect provider.</p></div></div>
+            <nav class="cs-tabs" aria-label="Single sign-on settings">
+                {% if can_settings|default(false) %}<a href="{{ sso_path('catlyn_sso_settings_index') }}" {{ section == 'providers' ? 'aria-current="page"' }}>Identity providers</a>{% endif %}
+                {% if can_logs|default(false) %}<a href="{{ sso_path('catlyn_sso_settings_logs') }}" {{ section == 'logs' ? 'aria-current="page"' }}>Login logs</a>{% endif %}
+                {% if can_settings|default(false) %}<a href="{{ sso_path('catlyn_sso_settings_preferences') }}" {{ section == 'preferences' ? 'aria-current="page"' }}>Preferences</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endblock %}
+
+    {% for message in app.flashes('catlyn_sso_success') %}
+        <div class="cs-alert cs-alert--success" role="status">{{ icon.get('check') }}<div>{{ message }}</div></div>
+    {% endfor %}
+    {% for message in app.flashes('catlyn_sso_error') %}
+        <div class="cs-alert cs-alert--error" role="alert">{{ icon.get('alert') }}<div>{{ message }}</div></div>
+    {% endfor %}
+
+    {% block catlyn_sso_content %}{% endblock %}
+</main>
+<script src="{{ asset('bundles/catlynsso/js/sso.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

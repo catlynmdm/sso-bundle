@@ -1,0 +1,60 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+        bind:
+            int $timeout: '%catlyn_sso.http_timeout%'
+            array $firewalls: '%catlyn_sso.firewalls%'
+
+    Catlyn\SsoBundle\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/CatlynSsoBundle.php'
+            - '../src/Provider/Provider.php'
+            - '../src/Provider/ProviderType.php'
+            - '../src/Platform/PlatformUser.php'
+            - '../src/Provisioning/MappingResult.php'
+            - '../src/Provisioning/ProvisionResult.php'
+            - '../src/Log/LoginLogEntry.php'
+            - '../src/Log/LogFilter.php'
+            - '../src/Oidc/OidcException.php'
+            - '../src/SsoConfig.php'
+
+    Catlyn\SsoBundle\Controller\:
+        resource: '../src/Controller/'
+        public: true
+        tags: ['controller.service_arguments']
+
+    Catlyn\SsoBundle\Installer:
+        public: true
+        arguments:
+            $bundle: "@=service('kernel').getBundle('CatlynSsoBundle')"
+
+    Catlyn\SsoBundle\SsoConfig:
+        arguments:
+            $defaultTargetPath: '%catlyn_sso.default_target_path%'
+            $passwordLoginPath: '%catlyn_sso.password_login_path%'
+            $publicBaseUrl: '%catlyn_sso.public_base_url%'
+            $layout: '%catlyn_sso.layout%'
+            $firewalls: '%catlyn_sso.firewalls%'
+            $settingsPermission: '%catlyn_sso.settings_permission%'
+            $logsPermission: '%catlyn_sso.logs_permission%'
+            $classicLoginButtons: '%catlyn_sso.classic_login_buttons%'
+
+    Catlyn\SsoBundle\Security\SecretBox:
+        arguments:
+            $encryptionKey: '%catlyn_sso.encryption_key%'
+            $appSecret: '%kernel.secret%'
+
+    Catlyn\SsoBundle\Oidc\Discovery:
+        arguments:
+            $cache: '@cache.app'
+
+    # swap this alias if your core renames the user model
+    Catlyn\SsoBundle\Platform\UserGateway: '@Catlyn\SsoBundle\Platform\CatlynUserGateway'
+
+    Catlyn\SsoBundle\Maintenance\PurgeLoginLogTask:
+        tags:
+            - { name: catlyn.maintenance.task, type: catlyn_sso_purge_login_log }

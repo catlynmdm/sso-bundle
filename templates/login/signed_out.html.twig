@@ -1,0 +1,10 @@
+{% extends '@CatlynSso/layout/status.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}Signed out{% endblock %}
+{% block panel %}
+    <h1>You're signed out</h1>
+    <p>You have been signed out of Catlyn and your identity provider.</p>
+    <div class="cs-actions">
+        <a class="cs-btn cs-btn--primary" href="{{ login_url }}">Sign in again</a>
+    </div>
+{% endblock %}

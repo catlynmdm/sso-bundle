@@ -1,0 +1,107 @@
+{% extends '@CatlynSso/settings/wizard/_frame.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block step_body %}
+    {% set v = input|default({}) %}
+    {% set posted = v is not empty %}
+    {% set entra = provider.entra %}
+    {% set rules = [] %}
+    {% if posted %}
+        {% for i, value in v.rule_value|default([]) %}{% set rules = rules|merge([{value: value, role_id: (v.rule_role[i] ?? 0)|number_format(0, '', '')}]) %}{% endfor %}
+    {% else %}
+        {% set rules = provider.get('roles.rules', []) %}
+    {% endif %}
+
+    <div class="cs-section-title"><div><h2>Who can sign in</h2><p>Catlyn creates or updates the user each time someone signs in.</p></div></div>
+    {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'jit', title: 'Create users on first sign-in', text: 'People with a matching role get a Catlyn account automatically. Turn off to allow existing users only.', checked: posted ? (v.jit ?? false) : provider.get('provisioning.jit')} only %}
+    {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'update_profile', title: 'Keep name and email in sync', text: 'Update them from the identity provider on every sign-in.', checked: posted ? (v.update_profile ?? false) : provider.get('provisioning.update_profile')} only %}
+    {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'link_by_email', title: 'Link existing users by email', text: 'An existing Catlyn user with the same email is linked on first sign-in instead of creating a duplicate.', checked: posted ? (v.link_by_email ?? false) : provider.get('provisioning.link_by_email')} only %}
+    {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'require_verified_email', title: 'Require a verified email', text: entra ? 'Entra ID does not send this flag, so leave it off for Microsoft.' : 'Only trust emails the provider marks as verified.', checked: posted ? (v.require_verified_email ?? false) : provider.get('provisioning.require_verified_email')} only %}
+
+    {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+        name: 'allowed_domains', label: 'Allowed email domains', type: 'textarea', optional: true,
+        value: v.allowed_domains ?? provider.get('provisioning.allowed_domains')|join("\n"), placeholder: 'contoso.com',
+        hint: 'One per line. Leave empty to allow any domain your provider signs in.', error: errors.allowed_domains ?? null
+    } only %}
+
+    <div class="cs-section-title">
+        <div><h2>Map {{ entra ? 'app roles or groups' : 'groups' }} to Catlyn roles</h2>
+        <p>Values are read from the <code>{{ provider.get('claims.groups') }}</code> claim. Matching ignores upper and lower case.</p></div>
+    </div>
+    {% if roles is empty %}
+        <div class="cs-alert cs-alert--warning">{{ icon.get('info') }}<div>There are no roles in Catlyn yet. Create roles under <strong>Settings › Users &amp; Roles › Roles</strong>, then come back to map them.</div></div>
+    {% endif %}
+    <div class="cs-map" data-rules>
+        <div class="cs-map__head"><span>{{ entra ? 'App role or group ID' : 'Group' }}</span><span></span><span>Catlyn role</span><span><span class="cs-sr">Remove</span></span></div>
+        <div data-rule-list>
+            {% for rule in rules|merge([{value: '', role_id: 0}]) %}
+                <div class="cs-map__row" data-rule-row>
+                    <input class="cs-input" name="rule_value[]" value="{{ rule.value }}" aria-label="{{ entra ? 'App role or group ID' : 'Group' }}" placeholder="{{ entra ? 'Catlyn.Editor' : 'catlyn-editors' }}" spellcheck="false">
+                    <span class="cs-map__arrow" aria-hidden="true">→</span>
+                    <select class="cs-select" name="rule_role[]" aria-label="Catlyn role">
+                        <option value="0">Choose a role…</option>
+                        {% for id, name in roles %}<option value="{{ id }}" {{ rule.role_id == id ? 'selected' }}>{{ name }}</option>{% endfor %}
+                    </select>
+                    <button class="cs-btn cs-btn--ghost cs-btn--icon" type="button" data-remove-rule aria-label="Remove this mapping">{{ icon.get('trash') }}</button>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="cs-map__add"><button class="cs-btn cs-btn--sm cs-btn--ghost" type="button" data-add-rule>{{ icon.get('plus') }} Add mapping</button></div>
+    </div>
+    {% if errors.rules is defined %}<p class="cs-error" role="alert">{{ errors.rules }}</p>{% endif %}
+
+    {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+        name: 'admin_values', label: 'Values that make someone a Catlyn administrator', type: 'textarea', optional: true,
+        value: v.admin_values ?? provider.get('roles.admin_values')|join("\n"), placeholder: entra ? 'Catlyn.Admin' : 'catlyn-admins',
+        hint: 'Administrators can change every setting, including this one. Keep this list short.'
+    } only %}
+
+    <div class="cs-field{{ errors.default_role_id is defined ? ' cs-field--invalid' }}">
+        <label class="cs-label" for="f-default_role_id">When nothing matches</label>
+        {% set def = (v.default_role_id ?? provider.get('roles.default_role_id'))|default(0) %}
+        <select class="cs-select" id="f-default_role_id" name="default_role_id">
+            <option value="0">Give no default role</option>
+            {% for id, name in roles %}<option value="{{ id }}" {{ def == id ? 'selected' }}>Give the “{{ name }}” role</option>{% endfor %}
+        </select>
+        {% if errors.default_role_id is defined %}<p class="cs-error">{{ errors.default_role_id }}</p>{% endif %}
+    </div>
+    <div style="margin-top:8px">
+        {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'deny_without_match', title: 'Block sign-in when nothing matches and there is no default role', text: 'Recommended. Without it, people could sign in with no roles at all.', checked: posted ? (v.deny_without_match ?? false) : provider.get('roles.deny_without_match')} only %}
+    </div>
+
+    <details class="cs-advanced" {{ errors|filter((m, k) => k starts with 'claim_')|length ? 'open' }}>
+        <summary>Advanced settings</summary>
+        <div>
+            {% set mode = v.role_mode ?? provider.get('roles.mode') %}
+            <div class="cs-field">
+                <span class="cs-label" id="l-mode">How roles are updated</span>
+                <div class="cs-segment" role="radiogroup" aria-labelledby="l-mode">
+                    <input type="radio" id="rm-sync" name="role_mode" value="sync" {{ mode != 'add' ? 'checked' }}><label for="rm-sync">Replace with mapped roles</label>
+                    <input type="radio" id="rm-add" name="role_mode" value="add" {{ mode == 'add' ? 'checked' }}><label for="rm-add">Only add roles</label>
+                </div>
+                <p class="cs-hint">“Replace” removes roles that the identity provider no longer grants, so access stays in step with it.</p>
+            </div>
+            {% if entra %}
+                <div style="margin-top:12px">
+                    {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'graph_overage', title: 'Look up groups for people in many groups', text: 'Entra ID leaves out groups when someone is in more than 200. Catlyn then asks Microsoft Graph. Needs the GroupMember.Read.All permission with admin consent.', checked: posted ? (v.graph_overage ?? false) : provider.get('roles.graph_overage')} only %}
+                </div>
+            {% endif %}
+            {% set lang = v.language ?? provider.get('provisioning.language') %}
+            {% include '@CatlynSso/settings/wizard/_field.html.twig' with {name: 'language', label: 'Language for new users', value: lang, placeholder: 'en', attrs: 'maxlength="10"'} only %}
+
+            <h3 style="margin:24px 0 4px">Claim names</h3>
+            <p class="cs-hint" style="margin:0 0 8px">Change these only if your provider uses different names.</p>
+            {% set claim_fields = {
+                subject: 'Unique user ID', email: 'Email', email_fallback: 'Email fallback', username: 'Username',
+                first_name: 'First name', last_name: 'Last name', groups: 'Groups or roles'
+            } %}
+            <div class="cs-row">
+                {% for key, label in claim_fields %}
+                    {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+                        name: 'claim_' ~ key, label: label, value: v['claim_' ~ key] ?? provider.get('claims.' ~ key),
+                        error: errors['claim_' ~ key] ?? null, attrs: 'spellcheck="false"'
+                    } only %}
+                {% endfor %}
+            </div>
+        </div>
+    </details>
+{% endblock %}

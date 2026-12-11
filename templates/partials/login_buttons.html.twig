@@ -1,0 +1,10 @@
+{# Reusable SSO buttons for any login page. Rendered by catlyn_sso_buttons(). #}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+<div class="cs-login{{ theme == 'dark' ? ' cs-login--dark' }}">
+    {% if divider %}<div class="cs-login__divider" role="presentation">or</div>{% endif %}
+    {% for p in providers %}
+        <a class="cs-login__btn" href="{{ path('catlyn_sso_login', return ? {slug: p.slug, return: return} : {slug: p.slug}) }}">
+            {{ icon.provider(p) }}<span>{{ p.buttonLabel }}</span>
+        </a>
+    {% endfor %}
+</div>

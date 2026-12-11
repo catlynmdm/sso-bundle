@@ -1,0 +1,47 @@
+{% extends '@CatlynSso/settings/wizard/_frame.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block step_body %}
+    {% set presets = {
+        entra: {title: 'Microsoft Entra ID', text: 'Azure AD, Microsoft 365'},
+        google: {title: 'Google Workspace', text: 'Google accounts'},
+        okta: {title: 'Okta', text: 'Okta workforce identity'},
+        keycloak: {title: 'Keycloak', text: 'Self-hosted realms'},
+        auth0: {title: 'Auth0', text: 'Auth0 tenants'},
+        generic: {title: 'Other OpenID Connect', text: 'Any OIDC provider'},
+    } %}
+    {% set current = provider ? provider.preset : (input.preset ?? preset) %}
+    <div class="cs-section-title"><div><h2>Provider type</h2><p>Sets the defaults for the next steps.</p></div></div>
+
+    {% if provider %}
+        <div class="cs-callout">Provider type: <b>{{ provider.getPresetLabel() }}</b>. To switch type, add a new identity provider.</div>
+    {% else %}
+        <fieldset style="border:0;padding:0;margin:0">
+            <legend class="cs-sr">Identity provider type</legend>
+            <div class="cs-choice">
+                {% for key, item in presets %}
+                    <label>
+                        <input type="radio" name="preset" value="{{ key }}" {{ current == key or (current == '' and loop.first) ? 'checked' }} data-preset-name="{{ key == 'entra' ? 'Microsoft' : item.title }}">
+                        {{ icon.get(key == 'generic' ? 'key' : key) }}
+                        <span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if errors.preset is defined %}<p class="cs-error">{{ errors.preset }}</p>{% endif %}
+        </fieldset>
+    {% endif %}
+
+    <div class="cs-section-title"><div><h2>Login button</h2></div></div>
+    {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+        name: 'name', label: 'Name', required: true,
+        value: input.name ?? (provider ? provider.name : (current == 'entra' or current == '' ? 'Microsoft' : '')),
+        hint: 'Used in this list and in the login logs.', error: errors.name ?? null,
+        attrs: 'maxlength="100" data-autoname autocomplete="off"'
+    } only %}
+    {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+        name: 'button_label', label: 'Button text', optional: true,
+        value: input.button_label ?? (provider ? provider.rawButtonLabel : ''),
+        placeholder: 'Sign in with ' ~ (provider ? provider.name : 'Microsoft'),
+        hint: 'Leave empty to use “Sign in with” and the name.', error: errors.button_label ?? null,
+        attrs: 'maxlength="60" data-button-preview'
+    } only %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{# Field partial. Params: name, label, value, hint, error, type, placeholder, required, optional, attrs #}
+<div class="cs-field{{ error|default(false) ? ' cs-field--invalid' }}">
+    <label class="cs-label" for="f-{{ name }}">{{ label }}{% if optional|default(false) %}<small>optional</small>{% endif %}</label>
+    {% if type|default('text') == 'textarea' %}
+        <textarea class="cs-textarea" id="f-{{ name }}" name="{{ name }}" placeholder="{{ placeholder|default('') }}" {% if error|default(false) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% elseif hint|default(false) %}aria-describedby="h-{{ name }}"{% endif %} {{ attrs|default('')|raw }}>{{ value }}</textarea>
+    {% else %}
+        <input class="cs-input" id="f-{{ name }}" name="{{ name }}" type="{{ type|default('text') }}" value="{{ value }}" placeholder="{{ placeholder|default('') }}" {{ required|default(false) ? 'required' }} {% if error|default(false) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% elseif hint|default(false) %}aria-describedby="h-{{ name }}"{% endif %} {{ attrs|default('')|raw }}>
+    {% endif %}
+    {% if error|default(false) %}<p class="cs-error" id="e-{{ name }}">{{ error }}</p>{% elseif hint|default(false) %}<p class="cs-hint" id="h-{{ name }}">{{ hint|raw }}</p>{% endif %}
+</div>

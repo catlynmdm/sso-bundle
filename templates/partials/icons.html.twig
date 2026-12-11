@@ -1,0 +1,16 @@
+{# Icons are Lucide (ISC); provider marks come from Simple Icons, Devicon and Microsoft; the logo is the Catlyn brand kit. See THIRD-PARTY-NOTICES.md. #}
+{% macro get(name) %}
+{%- set ui = {shield: 'shield-check', plus: 'plus', trash: 'trash-2', check: 'check', alert: 'circle-alert', info: 'info', download: 'download', external: 'external-link', 'arrow-right': 'arrow-right', key: 'key-round', pencil: 'pencil', up: 'chevron-up', down: 'chevron-down', back: 'arrow-left', generic: 'key-round', oidc: 'key-round'} -%}
+{%- set brands = {entra: ['microsoft', ''], microsoft: ['microsoft', ''], google: ['google', ''], okta: ['okta', '#007DC1'], keycloak: ['keycloak', '#4D4D4D'], auth0: ['auth0', '#EB5424']} -%}
+{%- set a11y = '<svg aria-hidden="true" focusable="false"' -%}
+{%- if ui[name] is defined -%}
+{{ source('@CatlynSso/icons/lucide/' ~ ui[name] ~ '.svg')|replace({'<svg': a11y})|raw }}
+{%- elseif brands[name] is defined -%}
+{%- set fill = brands[name][1] ? ' fill="' ~ brands[name][1] ~ '"' : '' -%}
+{{ source('@CatlynSso/icons/brands/' ~ brands[name][0] ~ '.svg')|replace({'<svg': a11y ~ fill, ' role="img"': ''})|raw }}
+{%- elseif name == 'logo' -%}
+{{ source('@CatlynSso/icons/catlyn-logo.svg')|replace({'<svg': a11y})|raw }}
+{%- endif -%}
+{% endmacro %}
+
+{% macro provider(p) %}{% import _self as i %}{{ i.get(p.preset == 'generic' ? 'key' : p.preset) }}{% endmacro %}

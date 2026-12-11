@@ -1,0 +1,25 @@
+/* Classic /admin: menu icons (Lucide shield-check and file-text, ISC) and the SSO buttons on the login page. */
+.catlyn_sso_nav_icon {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E") center / 16px no-repeat !important;
+}
+.catlyn_sso_nav_icon_logs {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E%3Cpath d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'/%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E") center / 16px no-repeat !important;
+}
+
+.catlyn-sso-classic { margin: 18px 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.catlyn-sso-classic[hidden] { display: none; }
+.catlyn-sso-classic__divider { display: flex; align-items: center; gap: 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #5d6c82; }
+.catlyn-sso-classic__divider::before, .catlyn-sso-classic__divider::after { content: ""; flex: 1; height: 1px; background: #cbd5e1; }
+#content a.catlyn-sso-classic__btn,
+.catlyn-sso-classic__btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 44px; padding: 0 16px; box-sizing: border-box; width: 100%;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #fff;
+    color: #0f172a; font-size: 14px; font-weight: 600; text-decoration: none;
+    transition: background .15s, border-color .15s;
+}
+#content a.catlyn-sso-classic__btn:hover { background: #f1f6fd; border-color: #94a3b8; }
+#content a.catlyn-sso-classic__btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, .35); }
+.catlyn-sso-classic__btn svg { width: 20px; height: 20px; flex: none; }
+.inverted .catlyn-sso-classic__divider { color: rgba(255, 255, 255, .75); }
+.inverted .catlyn-sso-classic__divider::before, .inverted .catlyn-sso-classic__divider::after { background: rgba(255, 255, 255, .3); }

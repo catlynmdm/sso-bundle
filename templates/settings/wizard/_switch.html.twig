@@ -1,0 +1,6 @@
+{# Toggle partial. Params: name, title, text, checked #}
+<label class="cs-check">
+    <input type="checkbox" name="{{ name }}" value="1" {{ checked ? 'checked' }}>
+    <span class="cs-switch" aria-hidden="true"></span>
+    <span class="cs-check__text"><strong>{{ title }}</strong>{% if text|default(false) %}<span>{{ text }}</span>{% endif %}</span>
+</label>

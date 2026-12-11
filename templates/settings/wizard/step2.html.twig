@@ -1,0 +1,150 @@
+{% extends '@CatlynSso/settings/wizard/_frame.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block step_body %}
+    {% set v = input|default({}) %}
+    {% set entra = provider.entra %}
+    {% set source = v.secret_source ?? provider.get('secret_source') %}
+
+    <div class="cs-section-title"><div><h2>1. Register Catlyn with {{ entra ? 'Microsoft Entra ID' : provider.getPresetLabel() }}</h2><p>Add these values to the app registration.</p></div></div>
+    <div class="cs-field">
+        <span class="cs-label" id="l-redirect">Redirect URI</span>
+        <div class="cs-copy"><code aria-labelledby="l-redirect">{{ redirect_uri }}</code><button type="button" data-copy="{{ redirect_uri }}">Copy</button></div>
+    </div>
+    <div class="cs-field">
+        <span class="cs-label" id="l-logout">Front-channel logout URL <small>optional</small></span>
+        <div class="cs-copy"><code aria-labelledby="l-logout">{{ signed_out_uri }}</code><button type="button" data-copy="{{ signed_out_uri }}">Copy</button></div>
+    </div>
+    {% if entra %}
+        <details class="cs-advanced" open>
+            <summary>Steps in the Microsoft Entra admin center</summary>
+            <div class="cs-callout" style="border:0;background:none;padding:0">
+                <ol>
+                    <li>Go to <b>Identity › Applications › App registrations</b> and select <b>New registration</b>.</li>
+                    <li>Under <b>Redirect URI</b>, choose <b>Web</b> and paste the redirect URI above. Select <b>Register</b>.</li>
+                    <li>On the app's <b>Overview</b> page, copy the <b>Application (client) ID</b> and <b>Directory (tenant) ID</b>.</li>
+                    <li>Open <b>Certificates &amp; secrets › Client secrets › New client secret</b> and copy the secret's <b>Value</b>.</li>
+                    <li>Optional: under <b>App roles</b>, create roles such as <i>Catlyn.Editor</i> and assign them in <b>Enterprise applications › Users and groups</b>. You'll map them to Catlyn roles in the next step.</li>
+                </ol>
+            </div>
+        </details>
+    {% else %}
+        <div class="cs-callout">Create a <b>Web</b> application (also called confidential client) using the <b>authorization code</b> flow, add the redirect URI above, then copy its client ID and client secret.</div>
+    {% endif %}
+
+    <div class="cs-section-title"><div><h2>2. Connect</h2><p>Values from the app registration.</p></div></div>
+
+    {% if entra %}
+        {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+            name: 'tenant', label: 'Directory (tenant) ID', required: true,
+            value: v.tenant ?? provider.get('tenant'), placeholder: '72f988bf-86f1-41af-91ab-2d7cd011db47',
+            hint: 'From the app’s Overview page. Your domain (contoso.com) works too.', error: errors.tenant ?? null,
+            attrs: 'autocomplete="off" spellcheck="false"'
+        } only %}
+    {% else %}
+        {% set disc = v.discovery_url ?? provider.get('discovery_url') %}
+        <div class="cs-field{{ errors.discovery_url is defined ? ' cs-field--invalid' }}">
+            <label class="cs-label" for="f-discovery_url">Issuer or discovery URL</label>
+            <div class="cs-inline">
+                <input class="cs-input" id="f-discovery_url" name="discovery_url" type="url" spellcheck="false" autocomplete="off"
+                       value="{{ 'YOUR-' in disc ? '' : disc }}" placeholder="{{ 'YOUR-' in disc ? disc : 'https://idp.example.com' }}"
+                       {% if errors.discovery_url is defined %}aria-invalid="true" aria-describedby="e-discovery_url"{% else %}aria-describedby="h-discovery_url"{% endif %}>
+                <button class="cs-btn" type="button" data-discover="{{ sso_path('catlyn_sso_settings_discover') }}" data-token="{{ csrf_token(csrf_id) }}">Check</button>
+            </div>
+            {% if errors.discovery_url is defined %}<p class="cs-error" id="e-discovery_url">{{ errors.discovery_url }}</p>
+            {% else %}<p class="cs-hint" id="h-discovery_url">Paste the issuer, for example https://accounts.google.com. We add /.well-known/openid-configuration for you.</p>{% endif %}
+            <div class="cs-detected" data-discover-result hidden aria-live="polite"></div>
+        </div>
+    {% endif %}
+
+    {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+        name: 'client_id', label: entra ? 'Application (client) ID' : 'Client ID', required: true,
+        value: v.client_id ?? provider.get('client_id'), error: errors.client_id ?? null,
+        attrs: 'autocomplete="off" spellcheck="false"'
+    } only %}
+
+    <div class="cs-field">
+        <span class="cs-label" id="l-secret-source">Secret storage</span>
+        <div class="cs-segment" role="radiogroup" aria-labelledby="l-secret-source">
+            <input type="radio" id="ss-stored" name="secret_source" value="stored" {{ source != 'env' ? 'checked' }} data-toggle-target="secret">
+            <label for="ss-stored">Store encrypted</label>
+            <input type="radio" id="ss-env" name="secret_source" value="env" {{ source == 'env' ? 'checked' }} data-toggle-target="secret">
+            <label for="ss-env">Read from environment variable</label>
+        </div>
+    </div>
+    <div data-toggle-panel="secret" data-when="stored" {{ source == 'env' ? 'hidden' }}>
+        {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+            name: 'client_secret', label: entra ? 'Client secret value' : 'Client secret', type: 'password', value: '',
+            placeholder: provider.hasStoredSecret ? '•••••••• saved — leave empty to keep it' : '',
+            hint: entra ? 'Copy the secret’s Value, not the Secret ID. It is encrypted before it is saved.' : 'Encrypted before it is saved. It is never shown again.',
+            error: errors.client_secret ?? null, attrs: 'autocomplete="new-password" spellcheck="false"'
+        } only %}
+    </div>
+    <div data-toggle-panel="secret" data-when="env" {{ source != 'env' ? 'hidden' }}>
+        {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+            name: 'secret_env', label: 'Environment variable name', value: v.secret_env ?? provider.get('secret_env'),
+            placeholder: 'CATLYN_SSO_' ~ provider.slug|upper|replace({'-': '_'}) ~ '_SECRET',
+            hint: 'Set this variable on every server. Useful when secrets come from a vault.', error: errors.secret_env ?? null,
+            attrs: 'autocomplete="off" spellcheck="false"'
+        } only %}
+    </div>
+
+    <details class="cs-advanced" {{ errors|filter((m, k) => k in ['cloud_host', 'allowed_tenants', 'after_login_path'])|length ? 'open' }}>
+        <summary>Advanced settings</summary>
+        <div>
+            {% if entra %}
+                <div class="cs-field{{ errors.cloud_host is defined ? ' cs-field--invalid' }}">
+                    <label class="cs-label" for="f-cloud_host">Microsoft cloud</label>
+                    {% set host = v.cloud_host ?? provider.get('cloud_host') %}
+                    <select class="cs-select" id="f-cloud_host" name="cloud_host">
+                        <option value="login.microsoftonline.com" {{ host == 'login.microsoftonline.com' ? 'selected' }}>Global (login.microsoftonline.com)</option>
+                        <option value="login.microsoftonline.us" {{ host == 'login.microsoftonline.us' ? 'selected' }}>US Government (login.microsoftonline.us)</option>
+                        <option value="login.partner.microsoftonline.cn" {{ host == 'login.partner.microsoftonline.cn' ? 'selected' }}>China, operated by 21Vianet</option>
+                    </select>
+                    {% if errors.cloud_host is defined %}<p class="cs-error">{{ errors.cloud_host }}</p>{% endif %}
+                </div>
+                {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+                    name: 'allowed_tenants', label: 'Allowed tenant IDs', type: 'textarea', optional: true,
+                    value: v.allowed_tenants ?? provider.get('allowed_tenants')|join("\n"),
+                    hint: 'Only needed when the tenant above is “organizations” or “common”. One tenant ID per line.',
+                    error: errors.allowed_tenants ?? null
+                } only %}
+            {% endif %}
+            {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+                name: 'scopes', label: 'Scopes', value: v.scopes ?? provider.get('scopes'),
+                hint: '“openid” is always included.' ~ (entra ? ' Add GroupMember.Read.All only if you turn on large-group lookup in the next step.' : '')
+            } only %}
+            <div class="cs-row" style="margin-top:20px">
+                <div class="cs-field">
+                    <label class="cs-label" for="f-token_auth_method">Client authentication</label>
+                    {% set m = v.token_auth_method ?? provider.get('token_auth_method') %}
+                    <select class="cs-select" id="f-token_auth_method" name="token_auth_method">
+                        <option value="auto" {{ m == 'auto' ? 'selected' }}>Automatic</option>
+                        <option value="client_secret_basic" {{ m == 'client_secret_basic' ? 'selected' }}>HTTP Basic header</option>
+                        <option value="client_secret_post" {{ m == 'client_secret_post' ? 'selected' }}>In the request body</option>
+                    </select>
+                </div>
+                <div class="cs-field">
+                    <label class="cs-label" for="f-prompt">Sign-in prompt</label>
+                    {% set pr = v.prompt ?? provider.get('prompt') %}
+                    <select class="cs-select" id="f-prompt" name="prompt">
+                        <option value="" {{ pr == '' ? 'selected' }}>Provider default</option>
+                        <option value="select_account" {{ pr == 'select_account' ? 'selected' }}>Always ask which account</option>
+                        <option value="login" {{ pr == 'login' ? 'selected' }}>Always ask for the password</option>
+                        <option value="consent" {{ pr == 'consent' ? 'selected' }}>Always ask for consent</option>
+                    </select>
+                </div>
+            </div>
+            {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+                name: 'after_login_path', label: 'Page after sign-in', optional: true,
+                value: v.after_login_path ?? provider.get('after_login_path'), placeholder: '/admin',
+                hint: 'Where people land when they did not start from a specific page.', error: errors.after_login_path ?? null
+            } only %}
+            <div style="margin-top:12px">
+                {% set posted = v is not empty %}
+                {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'use_pkce', title: 'Use PKCE', text: 'Recommended. Protects the sign-in code from being reused.', checked: posted ? (v.use_pkce ?? false) : provider.get('use_pkce')} only %}
+                {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'use_userinfo', title: 'Read the userinfo endpoint', text: 'Fetch extra profile details after sign-in.', checked: posted ? (v.use_userinfo ?? false) : provider.get('use_userinfo')} only %}
+                {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'idp_logout', title: 'Sign out of the identity provider too', text: 'Logging out of Catlyn also ends the session at the provider.', checked: posted ? (v.idp_logout ?? false) : provider.get('idp_logout')} only %}
+            </div>
+        </div>
+    </details>
+{% endblock %}

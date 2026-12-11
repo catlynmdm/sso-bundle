@@ -1,0 +1,88 @@
+{% extends layout|default('@CatlynSso/layout/base.html.twig') %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}Identity providers{% endblock %}
+{% block catlyn_sso_content %}
+{% set live = providers|filter(p => p.enabled)|length %}
+<div class="cs-toolbar">
+    <p>{{ providers|length }} {{ providers|length == 1 ? 'provider' : 'providers' }} · {{ live }} live · {{ stats.sso|number_format }} of {{ stats.total|number_format }} sign-ins in the last 30 days{% if stats.failed > 0 %} · <a href="{{ sso_path('catlyn_sso_settings_logs', {status: 'failed'}) }}">{{ stats.failed }} failed</a>{% endif %}</p>
+    {% if providers is not empty %}
+        <a class="cs-btn cs-btn--primary" href="{{ sso_path('catlyn_sso_settings_new') }}">{{ icon.get('plus') }} Add provider</a>
+    {% endif %}
+</div>
+
+{% if providers is empty %}
+    <div class="cs-card cs-empty">
+        <h2>No identity provider yet</h2>
+        <p>Connect Microsoft Entra ID, Google Workspace, Okta or any OpenID Connect provider. Password login keeps working while you set it up.</p>
+        <a class="cs-btn cs-btn--primary" href="{{ sso_path('catlyn_sso_settings_new') }}">{{ icon.get('plus') }} Add provider</a>
+    </div>
+{% else %}
+<div class="cs-card">
+    <div class="cs-table-wrap">
+    <table class="cs-table">
+        <thead>
+            <tr><th>Provider</th><th>Type</th><th>Linked users</th><th>Last sign-in</th><th>Status</th><th><span class="cs-sr">Actions</span></th></tr>
+        </thead>
+        <tbody>
+        {% for p in providers %}
+            {% set use = usage[p.slug] ?? null %}
+            <tr>
+                <td><span class="cs-prov">{{ icon.provider(p) }}<span><strong>{{ p.name }}</strong><span class="cs-mono cs-dim">{{ p.slug }}</span></span></span></td>
+                <td>{{ p.getPresetLabel() }}</td>
+                <td>{{ linked[p.slug]|default(0) }}</td>
+                <td class="cs-nowrap">
+                    {% if use %}{{ use.last_at|date('M j, Y H:i') }} UTC
+                    {% elseif not p.enabled and p.wizardStep < 4 %}<span class="cs-dim">Setup step {{ p.wizardStep }} of 4</span>
+                    {% else %}<span class="cs-dim">Never</span>{% endif %}
+                </td>
+                <td>
+                    {% if p.enabled %}<span class="cs-badge cs-badge--live">Live</span>
+                    {% elseif p.wizardStep >= 4 %}<span class="cs-badge">Off</span>
+                    {% else %}<span class="cs-badge cs-badge--draft">Draft</span>{% endif %}
+                </td>
+                <td class="cs-actions-cell"><div class="cs-rowactions">
+                    <form method="post" action="{{ sso_path('catlyn_sso_settings_move', {id: p.id, direction: 'up'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                        <button class="cs-iconbtn" type="submit" {{ loop.first ? 'disabled' }} title="Move up" aria-label="Move {{ p.name }} up">{{ icon.get('up') }}</button>
+                    </form>
+                    <form method="post" action="{{ sso_path('catlyn_sso_settings_move', {id: p.id, direction: 'down'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                        <button class="cs-iconbtn" type="submit" {{ loop.last ? 'disabled' }} title="Move down" aria-label="Move {{ p.name }} down">{{ icon.get('down') }}</button>
+                    </form>
+                    {% if p.enabled %}
+                        <a class="cs-iconbtn" href="{{ sso_path('catlyn_sso_settings_step', {id: p.id, step: 1}) }}" title="Edit" aria-label="Edit {{ p.name }}">{{ icon.get('pencil') }}</a>
+                        <form method="post" action="{{ sso_path('catlyn_sso_settings_disable', {id: p.id}) }}" data-confirm="Turn off {{ p.name }}? Its button disappears from the login page and people who only use it can't sign in until you turn it back on." data-confirm-action="Turn off">
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                            <button class="cs-btn cs-btn--sm" type="submit">Turn off</button>
+                        </form>
+                    {% else %}
+                        <a class="cs-btn cs-btn--sm" href="{{ sso_path('catlyn_sso_settings_step', {id: p.id, step: min(4, max(1, p.wizardStep))}) }}">{{ p.wizardStep >= 4 ? 'Review' : 'Continue setup' }}</a>
+                    {% endif %}
+                    <button class="cs-iconbtn" type="button" data-dialog="delete-{{ p.id }}" title="Delete" aria-label="Delete {{ p.name }}">{{ icon.get('trash') }}</button>
+                    <dialog class="cs-dialog" id="delete-{{ p.id }}" aria-labelledby="delete-{{ p.id }}-title">
+                        <form method="post" action="{{ sso_path('catlyn_sso_settings_delete', {id: p.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                            <div class="cs-dialog__body">
+                                <h2 id="delete-{{ p.id }}-title">Delete {{ p.name }}?</h2>
+                                <p>Its settings and user links are removed. Users it created stay in Catlyn. This can't be undone.</p>
+                                <label class="cs-field" style="margin-top:16px">
+                                    <span class="cs-label">Type <strong>{{ p.name }}</strong> to confirm</span>
+                                    <input class="cs-input" name="confirm_name" autocomplete="off" required data-must-equal="{{ p.name }}">
+                                </label>
+                            </div>
+                            <div class="cs-dialog__foot">
+                                <button class="cs-btn" type="button" data-close>Cancel</button>
+                                <button class="cs-btn cs-btn--danger" type="submit" disabled>Delete provider</button>
+                            </div>
+                        </form>
+                    </dialog>
+                </div></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+<p class="cs-foot-note">The login page shows the live providers in this order.</p>
+{% endif %}
+{% endblock %}

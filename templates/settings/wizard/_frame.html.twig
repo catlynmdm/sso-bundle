@@ -1,0 +1,52 @@
+{% extends layout|default('@CatlynSso/layout/base.html.twig') %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}{{ provider ? provider.name ~ ' · ' : '' }}{{ steps[step] }}{% endblock %}
+{% block nav %}{% endblock %}
+{% block catlyn_sso_content %}
+{% set max_step = provider ? provider.wizardStep : 1 %}
+{% set form_action = provider ? sso_path('catlyn_sso_settings_step', {id: provider.id, step: step}) : sso_path('catlyn_sso_settings_new') %}
+<div class="cs-wizard">
+    <div class="cs-pagehead">
+        <div>
+            <a class="cs-back" href="{{ sso_path('catlyn_sso_settings_index') }}">{{ icon.get('back') }} Single sign-on</a>
+            <h1>{{ provider ? provider.name : 'New identity provider' }}</h1>
+        </div>
+    </div>
+    <ol class="cs-stepper" aria-label="Setup steps">
+        {% for n, label in steps %}
+            {% set state = n == step ? 'current' : (n < step or n <= max_step ? 'done' : 'todo') %}
+            <li>
+                {% if provider and n != step and n <= max_step %}
+                    <a href="{{ sso_path('catlyn_sso_settings_step', {id: provider.id, step: n}) }}" data-state="{{ state }}">{{ label }}</a>
+                {% else %}
+                    <span data-state="{{ state }}" {{ n == step ? 'aria-current="step"' }}>{{ label }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+
+    {% if errors is not empty %}
+        <div class="cs-alert cs-alert--error" role="alert">
+            {{ icon.get('alert') }}
+            <div><strong>{{ errors|length == 1 ? 'One thing needs fixing' : errors|length ~ ' things need fixing' }}</strong>Check the highlighted fields below.</div>
+        </div>
+    {% endif %}
+
+    <form class="cs-card" method="post" action="{{ form_action }}" novalidate data-wizard>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+        <div class="cs-card__body">
+            {% block step_body %}{% endblock %}
+        </div>
+        <div class="cs-card__foot">
+            {% block step_foot %}
+                {% if step > 1 %}
+                    <button class="cs-btn cs-btn--ghost" type="submit" name="_go" value="back" formnovalidate>Back</button>
+                {% else %}
+                    <a class="cs-btn cs-btn--ghost" href="{{ sso_path('catlyn_sso_settings_index') }}">Cancel</a>
+                {% endif %}
+                <button class="cs-btn cs-btn--primary" type="submit" name="_go" value="next">Save and continue</button>
+            {% endblock %}
+        </div>
+    </form>
+</div>
+{% endblock %}

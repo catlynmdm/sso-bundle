@@ -1,0 +1,19 @@
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|default('en') }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Sign in{% endblock %} · Catlyn</title>
+    <link rel="stylesheet" href="{{ asset('bundles/catlynsso/css/sso.css') }}">
+</head>
+<body class="cs">
+<main class="cs-center">
+    <div class="cs-panel">
+        <div class="cs-brand" role="img" aria-label="Catlyn">{{ icon.get('logo') }}</div>
+        {% block panel %}{% endblock %}
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,80 @@
+{% extends layout|default('@CatlynSso/layout/base.html.twig') %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}Login logs{% endblock %}
+{% block catlyn_sso_content %}
+{% set q = filter.toQuery() %}
+{% set reasons = {
+    bad_credentials: 'Wrong username or password', too_many_attempts: 'Too many attempts', user_inactive: 'User is inactive',
+    no_role_match: 'No matching role', user_not_provisioned: 'No Catlyn account', state_mismatch: 'Expired or reused sign-in',
+    idp_access_denied: 'Cancelled or not assigned', code_missing: 'No code returned', token_invalid: 'ID token rejected',
+    token_issuer: 'Wrong token issuer', token_audience: 'Token for another app', token_alg: 'Token algorithm not allowed',
+    token_key: 'Unknown signing key', token_missing: 'No ID token returned', nonce_mismatch: 'Replay check failed',
+    token_invalid_client: 'Client ID or secret wrong', token_invalid_grant: 'Code expired or redirect URI mismatch',
+    token_endpoint_unreachable: 'Provider unreachable', provider_unavailable: 'Provider is off',
+    domain_not_allowed: 'Email domain not allowed', tenant_not_allowed: 'Tenant not allowed', claim_missing: 'Required claim missing',
+    secret_missing: 'Client secret missing', secret_unreadable: 'Client secret unreadable', discovery_invalid: 'Discovery failed',
+    jwks_invalid: 'Signing keys unreadable', internal_error: 'Unexpected error',
+} %}
+<div class="cs-toolbar">
+    <p>Last 24 hours: {{ stats.total|number_format }} sign-ins, {{ stats.sso|number_format }} through single sign-on, {% if stats.failed > 0 %}<a href="{{ sso_path('catlyn_sso_settings_logs', {status: 'failed'}) }}">{{ stats.failed|number_format }} failed</a>{% else %}none failed{% endif %}, {{ stats.users|number_format }} people. Kept for {{ retention_days }} days; tokens and passwords are never stored.</p>
+    <a class="cs-btn" href="{{ sso_path('catlyn_sso_settings_logs_export', q) }}">{{ icon.get('download') }} Export CSV</a>
+</div>
+
+<section class="cs-card">
+    <form class="cs-filters" method="get" action="{{ path('catlyn_sso_settings_logs') }}" role="search">
+        {% if embed %}<input type="hidden" name="embed" value="1">{% endif %}
+        <label class="cs-field cs-field--grow"><span class="cs-label">Search</span><input class="cs-input" type="search" name="q" value="{{ filter.query }}" placeholder="User, IP address or reason"></label>
+        <label class="cs-field"><span class="cs-label">Result</span>
+            <select class="cs-select" name="status"><option value="">All</option><option value="success" {{ filter.status == 'success' ? 'selected' }}>Succeeded</option><option value="failed" {{ filter.status == 'failed' ? 'selected' }}>Failed</option></select></label>
+        <label class="cs-field"><span class="cs-label">Method</span>
+            <select class="cs-select" name="method"><option value="">All</option><option value="sso" {{ filter.method == 'sso' ? 'selected' }}>Single sign-on</option><option value="password" {{ filter.method == 'password' ? 'selected' }}>Password</option><option value="token" {{ filter.method == 'token' ? 'selected' }}>Login link</option></select></label>
+        <label class="cs-field"><span class="cs-label">Event</span>
+            <select class="cs-select" name="event"><option value="">All</option><option value="login" {{ filter.event == 'login' ? 'selected' }}>Sign-in</option><option value="logout" {{ filter.event == 'logout' ? 'selected' }}>Sign-out</option></select></label>
+        {% if providers %}
+        <label class="cs-field"><span class="cs-label">Provider</span>
+            <select class="cs-select" name="provider"><option value="">All</option>{% for p in providers %}<option value="{{ p }}" {{ filter.provider == p ? 'selected' }}>{{ p }}</option>{% endfor %}</select></label>
+        {% endif %}
+        <label class="cs-field"><span class="cs-label">From</span><input class="cs-input" type="date" name="from" value="{{ filter.from ? filter.from|date('Y-m-d') }}"></label>
+        <label class="cs-field"><span class="cs-label">To</span><input class="cs-input" type="date" name="to" value="{{ filter.to ? filter.to|date('Y-m-d') }}"></label>
+        <div class="cs-actions-row">
+            <button class="cs-btn cs-btn--primary" type="submit">Apply</button>
+            {% if q %}<a class="cs-btn cs-btn--ghost" href="{{ sso_path('catlyn_sso_settings_logs') }}">Clear</a>{% endif %}
+        </div>
+    </form>
+
+    {% if rows is empty %}
+        <div class="cs-empty"><h2>{{ q ? 'No entries match these filters' : 'No sign-ins logged yet' }}</h2><p>{{ q ? 'Try a wider date range or clear the filters.' : 'Entries appear here as soon as someone signs in.' }}</p></div>
+    {% else %}
+        <div class="cs-table-wrap">
+            <table class="cs-table">
+                <caption class="cs-sr">Login log entries, newest first</caption>
+                <thead><tr><th scope="col">Time (UTC)</th><th scope="col">User</th><th scope="col">Event</th><th scope="col">Result</th><th scope="col">Provider</th><th scope="col">IP address</th><th scope="col">Device</th></tr></thead>
+                <tbody>
+                {% for r in rows %}
+                    <tr>
+                        <td class="cs-nowrap">{{ r.created_at|date('M j, Y') }}<div class="cs-dim">{{ r.created_at|date('H:i:s') }}</div></td>
+                        <td>{{ r.username ?: '—' }}{% if r.user_id %}<div class="cs-dim">ID {{ r.user_id }}</div>{% endif %}</td>
+                        <td class="cs-nowrap">{{ r.event == 'logout' ? 'Sign-out' : 'Sign-in' }}<div class="cs-dim">{{ {sso: 'Single sign-on', password: 'Password', token: 'Login link'}[r.method] ?? r.method }}</div></td>
+                        <td>
+                            {% if r.success %}<span class="cs-badge cs-badge--success">Succeeded</span>
+                            {% else %}<span class="cs-badge cs-badge--failed">Failed</span>{% if r.reason %}<div class="cs-dim" style="margin-top:4px">{{ reasons[r.reason] ?? r.reason|replace({'_': ' '})|capitalize }}</div>{% endif %}{% endif %}
+                            {% if r.detail %}<div class="cs-dim cs-trunc" title="{{ r.detail }}">{{ r.detail }}</div>{% endif %}
+                        </td>
+                        <td>{{ r.provider ?: '—' }}</td>
+                        <td class="cs-nowrap cs-mono">{{ r.ip ?: '—' }}</td>
+                        <td class="cs-dim cs-trunc" title="{{ r.user_agent }}">{{ r.user_agent ?: '—' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="cs-pagination">
+            <span>{{ total|number_format }} {{ total == 1 ? 'entry' : 'entries' }} · page {{ page }} of {{ pages }}</span>
+            <nav aria-label="Pages">
+                {% if page > 1 %}<a class="cs-btn cs-btn--sm" href="{{ sso_path('catlyn_sso_settings_logs', q|merge({page: page - 1})) }}">Newer</a>{% endif %}
+                {% if page < pages %}<a class="cs-btn cs-btn--sm" href="{{ sso_path('catlyn_sso_settings_logs', q|merge({page: page + 1})) }}">Older</a>{% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

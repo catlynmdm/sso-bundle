@@ -1,0 +1,68 @@
+{
+    "name": "catlyn/sso-bundle",
+    "description": "Single sign-on for Catlyn: Microsoft Entra ID and OpenID Connect login, role mapping, user provisioning and login logs.",
+    "type": "catlyn-bundle",
+    "license": "GPL-3.0-or-later",
+    "keywords": [
+        "catlyn",
+        "sso",
+        "openid-connect",
+        "oidc",
+        "entra-id",
+        "azure-ad",
+        "pim"
+    ],
+    "homepage": "https://catlyn.io",
+    "authors": [
+        {
+            "name": "Vezo Labs"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/catlynmdm/sso-bundle/issues",
+        "source": "https://github.com/catlynmdm/sso-bundle"
+    },
+    "require": {
+        "php": "~8.4.0 || ~8.5.0",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "ext-sodium": "*",
+        "catlyn/catlyn": "^1.0",
+        "doctrine/dbal": "^4.0",
+        "firebase/php-jwt": "^6.10",
+        "symfony/framework-bundle": "^7.4",
+        "symfony/http-client": "^7.4",
+        "symfony/security-bundle": "^7.4",
+        "symfony/security-csrf": "^7.4",
+        "symfony/twig-bundle": "^7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    },
+    "suggest": {
+        "catlyn/admin-ui-classic-bundle": "Adds the SSO buttons to the classic /admin login page"
+    },
+    "autoload": {
+        "psr-4": {
+            "Catlyn\\SsoBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Catlyn\\SsoBundle\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "catlyn": {
+            "bundles": [
+                "Catlyn\\SsoBundle\\CatlynSsoBundle"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

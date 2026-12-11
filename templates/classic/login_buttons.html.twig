@@ -1,0 +1,20 @@
+{# Injected into the classic /admin login page; moved under the password form by the script below. #}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% set sso_providers = catlyn_sso_providers() %}
+{% if sso_providers is not empty %}
+<div id="catlyn-sso-classic" class="catlyn-sso-classic" hidden>
+    <div class="catlyn-sso-classic__divider" role="presentation"><span>or</span></div>
+    {% for p in sso_providers %}
+        <a class="catlyn-sso-classic__btn" href="{{ path('catlyn_sso_login', {slug: p.slug}) }}">{{ icon.provider(p) }}<span>{{ p.buttonLabel }}</span></a>
+    {% endfor %}
+</div>
+<script {{ catlyn_csp.getNonceHtmlAttribute()|raw }}>
+    (function () {
+        var box = document.getElementById('catlyn-sso-classic');
+        var form = document.getElementById('form-element');
+        if (!box || !form) { return; }
+        form.parentNode.insertBefore(box, form.nextSibling);
+        box.hidden = false;
+    })();
+</script>
+{% endif %}

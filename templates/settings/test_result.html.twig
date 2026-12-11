@@ -1,0 +1,63 @@
+{% extends '@CatlynSso/layout/base.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}Test result{% endblock %}
+{% block nav %}{% endblock %}
+{% block catlyn_sso_content %}
+<div class="cs-wizard">
+    <div class="cs-pagehead">
+        <div>
+            <h1>Test sign-in{{ provider ? ': ' ~ provider.name : '' }}</h1>
+            <p>Nothing was changed in Catlyn. This shows what would happen if this person signed in for real.</p>
+        </div>
+    </div>
+
+    {% if error %}
+        <div class="cs-alert cs-alert--error" role="alert">{{ icon.get('alert') }}
+            <div><strong>This sign-in would fail</strong>{{ error.message }}</div>
+        </div>
+    {% elseif result %}
+        {% if result.mapping.denied %}
+            <div class="cs-alert cs-alert--error" role="alert">{{ icon.get('alert') }}<div><strong>This person would be blocked</strong>None of their groups match a mapping and there is no default role.</div></div>
+        {% else %}
+            <div class="cs-alert cs-alert--success" role="status">{{ icon.get('check') }}<div><strong>The connection works</strong>
+                {% if result.how == 'created' %}Catlyn would create the user “{{ result.username }}”.
+                {% elseif result.how == 'matched_email' %}Catlyn would link the existing user “{{ result.username }}” by email.
+                {% else %}Catlyn would sign in the linked user “{{ result.username }}”.{% endif %}
+            </div></div>
+        {% endif %}
+
+        <section class="cs-card">
+            <div class="cs-card__head"><h2>What Catlyn would do</h2></div>
+            <div class="cs-card__body" style="padding:0">
+                <table class="cs-kv">
+                    <tr><th>User</th><td>{{ result.username }}{{ result.userId ? ' (ID ' ~ result.userId ~ ')' : ' (new)' }}</td></tr>
+                    <tr><th>Email</th><td>{{ result.email ?: '—' }}</td></tr>
+                    <tr><th>Unique ID</th><td>{{ result.subject }}</td></tr>
+                    <tr><th>Groups received</th><td>{% if result.groups %}<div class="cs-chips">{% for g in result.groups|slice(0, 40) %}<span class="cs-chip">{{ g }}</span>{% endfor %}{% if result.groups|length > 40 %}<span class="cs-muted">+{{ result.groups|length - 40 }} more</span>{% endif %}</div>{% else %}<span class="cs-muted">None. Check the groups claim name and that the claim is sent in the ID token.</span>{% endif %}</td></tr>
+                    <tr><th>Matched values</th><td>{{ result.mapping.matchedValues ? result.mapping.matchedValues|join(', ') : '—' }}</td></tr>
+                    <tr><th>Catlyn roles</th><td>{{ role_names ? role_names|join(', ') : '—' }}{{ result.mapping.usedDefault ? ' (default role)' : '' }}</td></tr>
+                    <tr><th>Administrator</th><td>{{ result.mapping.admin ? 'Yes' : 'No' }}</td></tr>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+
+    {% if claims %}
+        <details class="cs-advanced">
+            <summary>Claims received from the identity provider ({{ claims|length }})</summary>
+            <div style="padding:0">
+                <table class="cs-kv">
+                    {% for name, value in claims %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}
+                </table>
+            </div>
+        </details>
+    {% endif %}
+
+    <div class="cs-actions-row" style="margin-top:24px">
+        {% if provider %}
+            <a class="cs-btn" href="{{ path('catlyn_sso_login', {slug: provider.slug, test: 1}) }}">Test again</a>
+            <a class="cs-btn cs-btn--primary" href="{{ path('catlyn_sso_settings_step', {id: provider.id, step: 4}) }}">Back to setup</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

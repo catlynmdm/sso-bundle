@@ -1,0 +1,14 @@
+{% extends '@CatlynSso/layout/status.html.twig' %}
+{% import '@CatlynSso/partials/icons.html.twig' as icon %}
+{% block title %}Sign-in failed{% endblock %}
+{% block panel %}
+    <h1>We couldn't sign you in</h1>
+    <p role="alert">{{ message }}</p>
+    <div class="cs-actions">
+        {% if retry_url %}<a class="cs-btn cs-btn--primary" href="{{ retry_url }}">Try again</a>{% endif %}
+        <a class="cs-btn{{ retry_url ? '' : ' cs-btn--primary' }}" href="{{ password_url }}">Sign in with username and password</a>
+    </div>
+    {% if reference %}
+        <p class="cs-panel__ref">If this keeps happening, send your administrator this reference: <code>{{ reference }}</code></p>
+    {% endif %}
+{% endblock %}

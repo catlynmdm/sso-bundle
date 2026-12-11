@@ -1,0 +1,20 @@
+{% extends layout|default('@CatlynSso/layout/base.html.twig') %}
+{% block title %}Preferences{% endblock %}
+{% block catlyn_sso_content %}
+<form class="cs-card" method="post" action="{{ sso_path('catlyn_sso_settings_preferences') }}" style="max-width:760px">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+    <div class="cs-card__body">
+        <div class="cs-section-title"><div><h2>Login page</h2></div></div>
+        {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'show_on_classic_login', title: 'Show sign-in buttons on the /admin login page', text: 'The buttons appear under the username and password form.', checked: values.show_on_classic_login ?? false} only %}
+
+        <div class="cs-section-title"><div><h2>Login logs</h2></div></div>
+        {% include '@CatlynSso/settings/wizard/_switch.html.twig' with {name: 'log_password_logins', title: 'Also log username and password sign-ins', text: 'Single sign-on attempts are always logged.', checked: values.log_password_logins ?? false} only %}
+        {% include '@CatlynSso/settings/wizard/_field.html.twig' with {
+            name: 'log_retention_days', label: 'Keep logs for (days)', type: 'number', value: values.log_retention_days,
+            hint: 'Older entries are deleted by the maintenance job. Between 7 and 3650 days.', error: errors.log_retention_days ?? null,
+            attrs: 'min="7" max="3650" step="1" inputmode="numeric" style="max-width:180px"'
+        } only %}
+    </div>
+    <div class="cs-card__foot"><span></span><button class="cs-btn cs-btn--primary" type="submit">Save preferences</button></div>
+</form>
+{% endblock %}
