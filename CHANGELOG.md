@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-12-12
+
+- With the Catlyn workspace installed, its login page shows a button for each live provider and a sign-in opens the workspace as well as the classic admin. No configuration needed.
+
 ## 1.0.0 - 2026-12-12
 
 - OpenID Connect sign-in with presets for Microsoft Entra ID, Google Workspace, Okta, Keycloak and Auth0

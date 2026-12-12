@@ -181,9 +181,13 @@ Claim names accept dot paths for nested values, such as `realm_access.roles`.
 2. The provider redirects to `/auth/sso/<provider>/callback`. The code is exchanged for tokens, and the ID token's signature, issuer, audience, expiry and nonce are checked.
 3. The user is found by a stored link (provider + subject). On first sign-in it can be linked to an existing user with the same verified email, or created.
 4. Roles are mapped. In "Replace" mode the user's roles always match what the provider sends; in "Only add" mode roles are added but never removed. If nothing matches and there is no default role, sign-in is refused.
-5. The user is signed in to the admin firewall and sent to the page they started from (local paths only) or the configured landing page.
+5. The user is signed in to the admin firewall (and the workspace firewall, when the workspace is installed) and sent to the page they started from (local paths only) or the configured landing page.
 
 Catlyn's own two-factor prompt is skipped for SSO sign-ins, so enforce MFA at the identity provider. If a user has "Two-factor authentication required" turned on in Catlyn, Catlyn may still ask them to set it up; turn that off for SSO-only users. Inactive Catlyn users stay blocked even if the provider lets them in.
+
+## Catlyn workspace
+
+If `catlyn/workspace-bundle` is installed, nothing else is needed: the workspace login page shows a button for each live provider, and a sign-in opens both the workspace and the classic `/admin`.
 
 ## Use it in your own pages
 

@@ -8,11 +8,19 @@ use Catlyn\Extension\Bundle\AbstractCatlynBundle;
 use Catlyn\Extension\Bundle\CatlynBundleAdminClassicInterface;
 use Catlyn\Extension\Bundle\Traits\BundleAdminClassicTrait;
 use Catlyn\Extension\Bundle\Traits\PackageVersionTrait;
+use Catlyn\SsoBundle\DependencyInjection\Compiler\WorkspaceLoginPass;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 final class CatlynSsoBundle extends AbstractCatlynBundle implements CatlynBundleAdminClassicInterface
 {
     use BundleAdminClassicTrait;
     use PackageVersionTrait;
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        $container->addCompilerPass(new WorkspaceLoginPass());
+    }
 
     public function getNiceName(): string
     {
