@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - unreleased
+## 1.0.0 - 2026-12-12
 
 - OpenID Connect sign-in with presets for Microsoft Entra ID, Google Workspace, Okta, Keycloak and Auth0
 - Four step setup wizard with discovery check, test sign-in and go live

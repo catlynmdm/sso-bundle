@@ -109,6 +109,17 @@ People sign in to Catlyn with the work account they already have: Microsoft Entr
 
 ```bash
 composer require catlyn/sso-bundle
+```
+
+Enable it in `config/bundles.php`:
+
+```php
+Catlyn\SsoBundle\CatlynSsoBundle::class => ['all' => true],
+```
+
+Then install it:
+
+```bash
 bin/console catlyn:bundle:install CatlynSsoBundle
 bin/console assets:install public
 ```
@@ -182,7 +193,7 @@ Catlyn's own two-factor prompt is skipped for SSO sign-ins, so enforce MFA at th
 {{ catlyn_sso_buttons({ return: '/app', theme: 'light' }) }}
 ```
 
-Include `bundles/catlynsso/css/sso.css` on that page. For a JavaScript frontend, `GET /auth/sso/providers.json` returns the enabled providers with their labels and login URLs.
+Include `bundles/catlynsso/css/sso.css` on that page. For a JavaScript frontend, `GET /auth/sso/providers` returns the enabled providers with their labels and login URLs.
 
 **Settings inside another layout:** point the bundle at your own layout.
 

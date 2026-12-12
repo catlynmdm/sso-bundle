@@ -42,7 +42,7 @@ final class SsoController extends AbstractController
     ) {
     }
 
-    #[Route('/providers.json', name: 'providers', methods: ['GET'])]
+    #[Route('/providers', name: 'providers', methods: ['GET'])]
     public function providersJson(Request $request): JsonResponse
     {
         $return = ReturnPath::sanitize($request->query->get('return'), '');

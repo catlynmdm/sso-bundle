@@ -55,7 +55,7 @@ final class LogSettingsController extends AbstractSettingsController
         ]);
     }
 
-    #[Route('/logs/export.csv', name: 'logs_export', methods: ['GET'])]
+    #[Route('/logs/export', name: 'logs_export', methods: ['GET'])]
     public function export(Request $request): Response
     {
         if ($denied = $this->guard($request, $this->config->logsPermission)) {
